@@ -1,0 +1,46 @@
+---
+layout: default
+---
+
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow">Cardiology &middot; Echocardiography &middot; Machine learning</p>
+      <h1 class="hero-name">River Jiang</h1>
+      <p class="hero-lede">{{ page.lede }}</p>
+      <ul class="hero-links">
+        <li><a href="https://github.com/river" target="_blank" rel="noopener"><i class="fab fa-github" aria-hidden="true"></i>GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/riverjiang/" target="_blank" rel="noopener"><i class="fab fa-linkedin" aria-hidden="true"></i>LinkedIn</a></li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=River+Jiang%5Bauthor%5D&sort=date&sort_order=desc" target="_blank" rel="noopener"><i class="fa-solid fa-book-medical" aria-hidden="true"></i>PubMed</a></li>
+      </ul>
+    </div>
+    <figure class="hero-photo">
+      <img src="{{ '/public/images/riverjiang-headshot.jpg' | relative_url }}" alt="Portrait of River Jiang" width="460" height="460">
+    </figure>
+  </div>
+
+  <div class="strip" aria-hidden="true">
+    <canvas class="strip-canvas" id="ecg"></canvas>
+    <div class="wrap strip-labels">
+      <span class="strip-lead">II</span>
+      <span class="strip-meta">25 mm/s &nbsp;10 mm/mV</span>
+      <span class="strip-hr"><span class="strip-beat"></span><span id="ecg-hr">66</span> bpm</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap home">
+  {{ content }}
+
+  <section class="section">
+    <h2 class="section-label">Recent publications</h2>
+    <div class="section-body">
+      <ol class="pubs">
+        {% for pub in site.data.publications limit: 3 %}
+          {% include publication.html pub=pub %}
+        {% endfor %}
+      </ol>
+      <a class="arrow-link" href="{{ '/publications/' | relative_url }}">All publications &rarr;</a>
+    </div>
+  </section>
+</div>

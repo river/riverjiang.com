@@ -3,32 +3,32 @@ layout: compress
 ---
 
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="en">
 
   {% include head.html %}
 
-  <body>
+  <body class="{% if page.url == '/' %}is-home{% endif %}">
 
-    <header class="masthead">
-      <div class="container">
-        <h3 class="masthead-title">
-          <a href="{{ site.baseurl }}/" title="Home">{{ site.title }}</a>
-        </h3>
+    <header class="site-header">
+      <div class="wrap site-header-inner">
+        <a class="brand" href="{{ '/' | relative_url }}">{% include mark.html %}<span>{{ site.title }}</span></a>
         {% include navigation.html %}
       </div>
-      <canvas id="ecg" class="ecg" aria-hidden="true"></canvas>
     </header>
 
-    <main class="container content">
+    <main class="site-main">
       {{ content }}
     </main>
 
     <footer class="site-footer">
-      <div class="container">
-        &copy; {{ site.time | date: '%Y' }} {{ site.author.name }}
+      <div class="wrap site-footer-inner">
+        <span>&copy; {{ site.time | date: '%Y' }} {{ site.author.name }} &middot; Vancouver, BC</span>
+        <button class="theme-toggle" type="button" aria-label="Switch colour theme">
+          <span class="theme-toggle-dot" aria-hidden="true"></span><span class="theme-toggle-label">Theme</span>
+        </button>
       </div>
     </footer>
 
-    <script src="{{ '/public/js/ecg.js' | relative_url }}" defer></script>
+    <script src="{{ '/public/js/site.js' | relative_url }}" defer></script>
   </body>
 </html>

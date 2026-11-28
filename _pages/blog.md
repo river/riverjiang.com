@@ -1,21 +1,18 @@
 ---
-title: Blog
-excerpt_separator: ""
+title: Writing
+eyebrow: Notes
+lede: Occasional notes on tools, code and clinical research.
+permalink: /blog/
 ---
 
-<div class="posts">
+<ul class="post-list">
   {% for post in site.posts %}
-  <div class="post">
-    <h1 class="post-title">
-      <a href="{{ post.url | relative_url }}">
-        {{ post.title }}
-      </a>
-    </h1>
-
-    <span class="post-date">{{ post.date | date_to_string }}</span>
-
-    {{ post.content | strip_html | truncatewords: 50 }}
-    <a href="{{ post.url | relative_url }}">read more &rarr;</a>
-  </div>
+  <li class="post-item">
+    <time class="post-item-date mono" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %Y" }}</time>
+    <div class="post-item-body">
+      <a class="post-item-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>
+      <p class="post-item-excerpt">{{ post.content | strip_html | truncatewords: 30 }}</p>
+    </div>
+  </li>
   {% endfor %}
-</div>
+</ul>
