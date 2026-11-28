@@ -9,26 +9,18 @@ layout: compress
 
   <body>
 
-    <header class="masthead">
+    <div class="masthead">
       <div class="container">
         <h3 class="masthead-title">
           <a href="{{ site.baseurl }}/" title="Home">{{ site.title }}</a>
         </h3>
         {% include navigation.html %}
       </div>
-      <canvas id="ecg" class="ecg" aria-hidden="true"></canvas>
-    </header>
+    </div>
 
-    <main class="container content">
+    <div class="container content">
       {{ content }}
-    </main>
+    </div>
 
-    <footer class="site-footer">
-      <div class="container">
-        &copy; {{ site.time | date: '%Y' }} {{ site.author.name }}
-      </div>
-    </footer>
-
-    <script src="{{ '/public/js/ecg.js' | relative_url }}" defer></script>
   </body>
 </html>
