@@ -63,7 +63,7 @@
   var PACE  = [[0, 0], [0.002, 0.9], [0.005, 0]];
 
   function P(t, a) { return bump(t, a == null ? 0.12 : a, 0.026, 0.022); }
-  function T(t, a, l, r) { return bump(t, a == null ? 0.28 : a, l || 0.06, r || 0.035); }
+  function T(t, a, l, r) { var b = bump(t, a == null ? 0.28 : a, l || 0.06, r || 0.035); b.vt = true; return b; }
 
   // Beat factories; t = start of the beat (P onset for sinus beats).
   function sinus(t, o) {
@@ -81,7 +81,8 @@
     return c;
   }
   function pvc(q, pol) {
-    return [poly(q, scalePts(QRS_W, pol)), bump(q + 0.34, -0.3 * pol, 0.07, 0.05)];
+    var t = bump(q + 0.34, -0.3 * pol, 0.07, 0.05); t.vt = true;
+    return [poly(q, scalePts(QRS_W, pol)), t];
   }
 
   // --- baselines ---
@@ -177,6 +178,9 @@
     paced: { name: "Ventricular paced rhythm", next: function (s, t) {
       return { c: [poly(t, PACE)].concat(pvc(t + 0.01, -1)), dt: 0.86 };
     } },
+    sinus: { name: "Sinus rhythm", hidden: true, next: function (s, t) {
+      return { c: sinus(t), dt: rnd(0.92, 0.98) };
+    } },
     sinusarrhythmia: { name: "Sinus arrhythmia", next: function (s, t) {
       s.ph = (s.ph || 0) + 0.9;
       return { c: sinus(t), dt: 0.95 + 0.22 * Math.sin(s.ph * 1.2) };
@@ -184,7 +188,7 @@
   };
 
   function chooseRhythm() {
-    var keys = Object.keys(RHYTHMS);
+    var keys = Object.keys(RHYTHMS).filter(function (k) { return !RHYTHMS[k].hidden; });
     var m = /[?&]rhythm=([a-z]+)/.exec(location.search);
     if (m && RHYTHMS[m[1]]) return m[1];
     var prev = null;
@@ -201,21 +205,39 @@
     var ctx = canvas.getContext("2d");
 
     var key = chooseRhythm(), rhythm = RHYTHMS[key];
-    var base = rhythm.base || flat;
-    canvas.parentNode.setAttribute("data-rhythm", key);
-    canvas.parentNode.setAttribute("title", rhythm.name);
+    var stripEl = canvas.parentNode;
+    stripEl.setAttribute("data-rhythm", key);
+    stripEl.setAttribute("title", rhythm.name);
 
     var w = 0, h = 0, g = 8, dpr = 1, speed = 200, unit = 56, mid = 0;
     var buf = null, head = 0, last = null, raf = null;
     var style = { trace: "#000", glow: 0 };
 
-    // Signal generator
-    var state = {}, comps = [], tau = 0, nextAt = 0;
+    // Signal generator. Beats are scheduled ~3 s ahead of the sweep head; a shock
+    // discards everything scheduled after the instant it lands and queues what follows.
+    var state = {}, comps = [], tau = 0, nextAt = 0, queue = [];
+    var segs = [{ from: -1e9, fn: rhythm.base || flat, mode: null }];   // baseline + mode timeline
+
+    function setSeg(from, fn, mode) { segs.push({ from: from, fn: fn || flat, mode: mode || null }); }
+    function segAt(t) {
+      for (var i = segs.length - 1; i > 0; i--) if (segs[i].from <= t) return segs[i];
+      return segs[0];
+    }
+
     function schedule(until) {
       while (nextAt < until) {
-        var r = rhythm.next(state, nextAt);
-        comps = comps.concat(r.c);
-        nextAt += r.dt;
+        if (queue.length) {
+          var it = queue[0];
+          if (!it.repeat) queue.shift();
+          if (it.act) it.act(nextAt);
+          if (it.base !== undefined) setSeg(nextAt, it.base, it.mode);
+          if (it.c) comps = comps.concat(it.c(nextAt));
+          nextAt += it.dt;
+        } else {
+          var r = rhythm.next(state, nextAt);
+          comps = comps.concat(r.c);
+          nextAt += r.dt;
+        }
       }
     }
     function evalComp(c, t) {
@@ -224,6 +246,7 @@
         var d = t - c.c, z = d / (d < 0 ? c.l : c.r);
         return c.a * Math.exp(-0.5 * z * z);
       }
+      if (c.k === 2) return c.a * Math.exp(-(t - c.s) / c.tc);
       var p = c.pts;
       for (var i = 1; i < p.length; i++) {
         if (t <= p[i][0]) {
@@ -246,11 +269,151 @@
         var v = valueAt(tau + step * j / 4);
         if (Math.abs(v) > Math.abs(best)) best = v;
       }
-      var out = base(tau) + best;
+      var out = segAt(tau).fn(tau) + best;
       tau += step;
       if (comps.length > 40) comps = comps.filter(function (c) { return c.e > tau - 0.1; });
+      while (segs.length > 2 && segs[2].from <= tau - 0.5) segs.splice(1, 1);
       return out;
     }
+
+    /* ---------- Easter egg: tap the strip to deliver a shock ---------- */
+
+    var TACHY = { afib: 1, flutter: 1, avrt: 1 };   // shock converts these to sinus
+    var lastShock = -1e9, ICD_DELAY = 9;              // untreated VF gets an "ICD" shock
+
+    function expo(t0, a, tc) { return { k: 2, a: a, tc: tc, s: t0, e: t0 + tc * 6 }; }
+
+    function vfBase() {
+      var p1 = rnd(0, 6), p2 = rnd(0, 6), p3 = rnd(0, 6);
+      var f1 = rnd(4.6, 5.6), f2 = rnd(3.2, 4.2), f3 = rnd(6.4, 7.8), t0 = null;
+      return function (t) {
+        if (t0 === null) t0 = t;
+        var amp = 0.62 * Math.max(0.45, Math.exp(-(t - t0) / 25)) * (0.65 + 0.35 * Math.sin(t * 1.3 + p1));
+        return amp * (Math.sin(6.283 * f1 * t + p1) + 0.55 * Math.sin(6.283 * f2 * t + p2) +
+                      0.35 * Math.sin(6.283 * f3 * t + p3)) / 1.4;
+      };
+    }
+    function tdpBase() {           // torsades: polymorphic VT twisting about the baseline
+      var f = rnd(3.6, 4.4), tw = rnd(1.8, 2.6), ph = rnd(0, 6);
+      return function (t) {
+        var s = Math.sin(6.283 * f * t), shaped = (s < 0 ? -1 : 1) * Math.pow(Math.abs(s), 0.6);
+        return Math.sin(6.283 * t / tw + ph) * shaped;
+      };
+    }
+
+    // Beat used while recovering: matches the patient's own conduction.
+    function beat(t) {
+      if (key === "wpw") return sinus(t, { pr: 0.07, qrs: QRS_D, ta: 0.18, tq: 0.3 });
+      if (key === "longqt") return sinus(t, { tq: 0.46, ta: 0.26, tl: 0.09, tr: 0.06 });
+      return sinus(t);
+    }
+    function pause(d) { return { dt: d, base: flat }; }
+    function rep(n, make) { var a = []; for (var i = 0; i < n; i++) a.push(make(i, n)); return a; }
+    function ramp(from, to, n) {   // sinus rate recovering from rr=from to rr=to over n beats
+      return rep(n, function (i) { return { c: beat, dt: from + (to - from) * i / Math.max(1, n - 1) }; });
+    }
+    function vf() { return [{ base: vfBase(), mode: "vf", dt: 0.5 }, { dt: 0.5, repeat: true }]; }
+    function torsades() {
+      var a = [{ base: tdpBase(), mode: "tdp", dt: rnd(3, 7) }];
+      if (Math.random() < 0.65) return a.concat([pause(rnd(1, 2))], ramp(1.35, 1.12, 4));  // self-terminates
+      return a.concat(vf());                                                             // degenerates
+    }
+
+    var OUTCOMES = {
+      // Post-shock pause, junctional escape, then sinus node recovers.
+      junctional: function () {
+        return [pause(rnd(1.4, 2.8))]
+          .concat(rep(ri(2, 4), function () { return { c: function (t) { return narrow(t, { retro: 0.13 }); }, dt: rnd(1.3, 1.5) }; }))
+          .concat(ramp(1.25, 0.95, 6));
+      },
+      // Transient sinus bradycardia that warms back up.
+      brady: function () { return [pause(rnd(0.7, 1.3))].concat(ramp(rnd(1.5, 1.8), 0.95, ri(7, 10))); },
+      // Prompt return of sinus with a little post-shock ectopy.
+      prompt: function () {
+        var pol = pick([1, -1]), a = [pause(rnd(0.6, 1)), { c: beat, dt: 1 }];
+        if (Math.random() < 0.5) a.push({ c: beat, dt: 0.5 }, { c: function (t) { return pvc(t + 0.12, pol); }, dt: 1.35 });
+        else a.push({ c: beat, dt: 0.6 }, { c: function (t) { return sinus(t, { pa: -0.06, pr: 0.13 }); }, dt: 1.1 });
+        return a.concat(ramp(0.95, 0.95, 2));
+      },
+      // Post-shock ventricular ectopy: couplet to a short run of NSVT.
+      ectopy: function () {
+        var pol = pick([1, -1]), n = ri(2, 6);
+        return [pause(0.45)]
+          .concat(rep(n, function (i) { return { c: function (t) { return pvc(t, pol); }, dt: i < n - 1 ? 0.36 : 1.2 }; }))
+          .concat(ramp(1.1, 0.95, 4));
+      },
+      // Transient complete heart block, then 2:1, then 1:1 conduction.
+      avblock: function () {
+        var st = { pa: 0.1, v: 0.9 };
+        var a = [pause(rnd(0.8, 1.2))].concat(rep(ri(3, 5), function () {
+          return { c: function (t) { return RHYTHMS.chb.next(st, t).c; }, dt: 2 };
+        }));
+        a = a.concat(rep(3, function () { return { c: function (t) { return [P(t + 0.04)]; }, dt: 0.75 }; })
+          .reduce(function (acc, p) { return acc.concat([p, { c: beat, dt: 0.75 }]); }, []));
+        return a.concat(ramp(0.85, 0.93, 3));
+      },
+      // Shock-induced atrial fibrillation that spontaneously converts.
+      af: function () {
+        return [{ dt: 0.5, base: fib }]
+          .concat(rep(ri(10, 16), function () { return { c: function (t) { return narrow(t); }, dt: rnd(0.42, 0.85) }; }))
+          .concat([pause(rnd(1.2, 1.8))], ramp(1.2, 0.95, 5));
+      },
+      // Slow idioventricular escape until the sinus node takes over.
+      idio: function () {
+        return [pause(rnd(1.5, 2.5))]
+          .concat(rep(ri(3, 5), function () { return { c: function (t) { return pvc(t, 1); }, dt: rnd(1.5, 1.8) }; }))
+          .concat(ramp(1.3, 0.95, 6));
+      }
+    };
+    function weighted(table) {
+      var total = 0, k;
+      for (k in table) total += table[k];
+      var r = Math.random() * total;
+      for (k in table) { r -= table[k]; if (r <= 0) return k; }
+      return k;
+    }
+
+    function shock(force) {
+      if (motionQuery.matches) return;
+      var now = performance.now();
+      if (!force && now - lastShock < 1200) return;      // capacitor recharging
+      lastShock = now;
+
+      var t = tau, mode = segAt(t).mode;
+      var vulnerable = comps.some(function (c) { return c.vt && t > c.c - 1.3 * c.l && t < c.c + 0.4 * c.r; });
+
+      // Discard the future, lay down the shock artefact (off-scale spike, then amplifier recovery).
+      comps = comps.filter(function (c) { return c.s < t; });
+      segs = segs.filter(function (s) { return s.from <= t; });
+      setSeg(t, flat, "shock");
+      comps.push(poly(t, [[0, 0], [0.004, 4], [0.012, -3], [0.03, -1.3]]), expo(t + 0.03, -1.3, 0.16));
+      nextAt = t + 0.08;
+
+      var arrest = mode === "vf" || mode === "tdp";
+      if (TACHY[key]) key = "sinus";                      // cardioverted
+      var plan, label;
+      if (arrest) {
+        label = Math.random() < 0.15 ? "vf" : weighted({ junctional: 25, brady: 20, idio: 15, prompt: 10, ectopy: 10, avblock: 12, af: 8 });
+        plan = label === "vf" ? vf() : OUTCOMES[label]();   // 15%: refractory VF, shock again
+      } else if (vulnerable && Math.random() < 0.55) {
+        label = key === "longqt" ? "torsades" : "vf";     // R-on-T
+        plan = label === "vf" ? vf() : torsades();
+      } else if (key === "paced") {
+        label = "noncapture";
+        plan = rep(ri(2, 3), function () { return { c: function (tt) { return [poly(tt, PACE)]; }, dt: 0.86 }; }); // transient loss of capture
+      } else {
+        label = weighted({ junctional: 22, brady: 20, prompt: 20, ectopy: 12, avblock: 10, af: 8, idio: 8 });
+        plan = OUTCOMES[label]();
+      }
+      stripEl.setAttribute("data-shock", label);
+      queue = plan.concat([{ dt: 0, base: RHYTHMS[key].base || flat, act: function () { rhythm = RHYTHMS[key]; state = {}; } }]);
+
+      stripEl.classList.remove("is-shocked");
+      void stripEl.offsetWidth;
+      stripEl.classList.add("is-shocked");
+      if (navigator.vibrate) { try { navigator.vibrate(35); } catch (e) {} }
+    }
+    stripEl.addEventListener("click", function () { shock(false); });
 
     function readStyle() {
       var cs = getComputedStyle(root);
@@ -337,6 +500,8 @@
       var from = Math.floor(head), to = Math.floor(head + adv);
       for (var x = from; x < to; x++) buf[x % w] = sample();
       head = (head + adv) % w;
+      var sg = segAt(tau);
+      if (sg.mode === "vf" && tau - sg.from > ICD_DELAY) shock(true);
       draw(true);
       tick();
     }

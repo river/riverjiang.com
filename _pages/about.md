@@ -20,7 +20,7 @@ I enjoy working on statistical analysis of large datasets within medicine, deep 
   <h2 class="section-label">Appointments</h2>
   <div class="section-body">
     <dl class="entries">
-      <div class="entry"><dt>Cardiologist &amp; Echocardiographer</dt><dd>St. Paul's Hospital, Vancouver</dd></div>
+      <div class="entry"><dt>Cardiologist and Echocardiographer</dt><dd>St. Paul's Hospital, Vancouver</dd></div>
       <div class="entry"><dt>Clinical Assistant Professor</dt><dd>Division of Cardiology, University of British Columbia</dd></div>
     </dl>
   </div>

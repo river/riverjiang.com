@@ -306,6 +306,17 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 @media (min-width: 48em) {
   .strip { margin-top: 3.5rem; }
 }
+.strip {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+          user-select: none;
+}
+.strip.is-shocked { animation: strip-shock .7s ease-out; }
+@keyframes strip-shock {
+  0%   { background-color: var(--accent-soft); }
+  100% { background-color: transparent; }
+}
 .strip-canvas {
   position: absolute;
   inset: 0;
