@@ -19,6 +19,8 @@
   --accent: #c43a31;
   --accent-soft: rgba(196, 58, 49, .28);
 
+  --grid-minor: rgba(220, 96, 84, .08);
+  --grid-major: rgba(220, 96, 84, .18);
   --trace: #1b1817;
   --trace-glow: 0;
 
@@ -26,11 +28,12 @@
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --g: 6px;            /* one small ECG grid box */
   --wrap: 66rem;
   --gutter: 1.25rem;
 }
 @media (min-width: 48em) {
-  :root { --gutter: 2rem; }
+  :root { --g: 8px; --gutter: 2rem; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -44,6 +47,8 @@
     --rule: #1d2421;
     --accent: #5ee39b;
     --accent-soft: rgba(94, 227, 155, .3);
+    --grid-minor: rgba(94, 227, 155, .035);
+    --grid-major: rgba(94, 227, 155, .08);
     --trace: #5ee39b;
     --trace-glow: 8;
   }
@@ -58,6 +63,8 @@
   --rule: #1d2421;
   --accent: #5ee39b;
   --accent-soft: rgba(94, 227, 155, .3);
+  --grid-minor: rgba(94, 227, 155, .035);
+  --grid-major: rgba(94, 227, 155, .08);
   --trace: #5ee39b;
   --trace-glow: 8;
 }
@@ -281,13 +288,23 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 /* ---------- ECG strip ---------- */
 .strip {
   position: relative;
-  height: 7rem;
+  height: calc(var(--g) * 20);
   margin-top: 2.5rem;
+  background-image:
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to right,  var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(to right,  var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    calc(var(--g) * 5) calc(var(--g) * 5),
+    calc(var(--g) * 5) calc(var(--g) * 5),
+    var(--g) var(--g),
+    var(--g) var(--g);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
           mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
 }
 @media (min-width: 48em) {
-  .strip { height: 9rem; margin-top: 3.5rem; }
+  .strip { margin-top: 3.5rem; }
 }
 .strip-canvas {
   position: absolute;

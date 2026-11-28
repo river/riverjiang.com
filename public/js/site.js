@@ -202,7 +202,7 @@
     canvas.parentNode.setAttribute("data-rhythm", key);
     canvas.parentNode.setAttribute("title", rhythm.name);
 
-    var w = 0, h = 0, dpr = 1, speed = 160, unit = 40, mid = 0;
+    var w = 0, h = 0, g = 8, dpr = 1, speed = 200, unit = 56, mid = 0;
     var buf = null, head = 0, last = null, raf = null;
     var style = { trace: "#000", glow: 0 };
 
@@ -253,6 +253,7 @@
       var cs = getComputedStyle(root);
       style.trace = cs.getPropertyValue("--trace").trim() || "#000";
       style.glow = parseFloat(cs.getPropertyValue("--trace-glow")) || 0;
+      g = parseFloat(getComputedStyle(canvas).getPropertyValue("--g")) || 8;
     }
 
     function layout() {
@@ -262,9 +263,10 @@
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      unit = h * 0.36;           // px per "mV"
-      mid = h * 0.6;             // baseline
-      speed = h * 1.15;          // px per second
+      // Grid-aligned: one small box = g px. Baseline sits on a major line.
+      unit = g * 7;              // px per "mV" (stylised, not 10 mm/mV)
+      mid = g * 10;
+      speed = g * 25;            // 25 mm/s
       buf = new Float32Array(w);
       for (var x = 0; x < w; x++) buf[x] = sample();
       head = 0;
@@ -302,7 +304,8 @@
         path(0, w - 1);
       } else {
         // Newest trace is solid; the oldest quarter dissolves before the head overwrites it.
-        var hx = Math.floor(head), gap = Math.round(h * 0.18);
+        // hx = newest written sample; head itself still holds last sweep's data.
+        var hx = (Math.floor(head) - 1 + w) % w, gap = Math.round(g * 3);
         var len = w - gap, fade = len * 0.3, solid = len - fade, steps = 24, seg = fade / steps;
         ctx.globalAlpha = 1;
         pathCirc(hx - solid, hx);
@@ -314,7 +317,7 @@
         }
         ctx.globalAlpha = 1;
         ctx.beginPath();
-        ctx.arc(hx, y(buf[Math.max(0, hx - 1)]), 2, 0, Math.PI * 2);
+        ctx.arc(hx, y(buf[hx]), 2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
@@ -349,6 +352,7 @@
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
+        readStyle();
         if (Math.round(canvas.clientWidth) !== w || Math.round(canvas.clientHeight) !== h) { layout(); render(); }
       }, 150);
     });
