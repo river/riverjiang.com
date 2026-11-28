@@ -1,7 +1,6 @@
 ---
 title: Publications
-eyebrow: Research
-lede: Peer-reviewed work on machine learning for echocardiography and the electrocardiogram. Updated weekly from PubMed.
+lede: Updated weekly from PubMed.
 ---
 
 {% assign by_year = site.data.publications | group_by: "year" %}

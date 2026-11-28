@@ -1,7 +1,5 @@
 ---
 title: Writing
-eyebrow: Notes
-lede: Occasional notes on tools, code and clinical research.
 permalink: /blog/
 ---
 

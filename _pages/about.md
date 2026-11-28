@@ -2,7 +2,7 @@
 title: About
 permalink: /
 layout: home
-lede: Cardiologist and echocardiographer in Vancouver, building machine learning tools that read the heart.
+lede: Cardiologist and echocardiographer in Vancouver, building machine learning tools.
 ---
 
 <section class="section">
@@ -31,8 +31,8 @@ I enjoy working on statistical analysis of large datasets within medicine, deep 
   <h2 class="section-label">Training</h2>
   <div class="section-body">
     <dl class="entries">
-      <div class="entry"><dt>Postdoctoral research &amp; advanced echocardiography</dt><dd>University of California, San Francisco</dd></div>
-      <div class="entry"><dt>Internal medicine &amp; cardiology</dt><dd>University of British Columbia &middot; Clinician Investigator Program fellow, Friedman Scholar</dd></div>
+      <div class="entry"><dt>Advanced echocardiography &amp; postdoctoral fellowship</dt><dd>University of California, San Francisco</dd></div>
+      <div class="entry"><dt>Internal medicine, cardiology &amp; Clinician Investigator Program</dt><dd>University of British Columbia &middot; Friedman Scholar</dd></div>
       <div class="entry"><dt>Master of Information and Data Science</dt><dd>University of California, Berkeley</dd></div>
       <div class="entry"><dt>Doctor of Medicine</dt><dd>McMaster University</dd></div>
     </dl>
