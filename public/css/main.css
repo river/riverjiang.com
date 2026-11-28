@@ -172,9 +172,6 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: .55rem;
   font-family: var(--serif);
   font-size: 1.45rem;
   line-height: 1;
@@ -182,20 +179,8 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
   text-decoration: none;
 }
 .brand:hover { color: var(--ink); }
-.mark {
-  width: 1.35rem;
-  height: 1.35rem;
-  flex: none;
-}
-.mark path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
-.nav { display: flex; gap: 1.35rem; }
+.nav { display: flex; gap: 1.35rem; margin-left: auto; }
 .nav-link {
   position: relative;
   font-size: .88rem;

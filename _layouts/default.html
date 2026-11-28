@@ -11,7 +11,7 @@ layout: compress
 
     <header class="site-header">
       <div class="wrap site-header-inner">
-        <a class="brand" href="{{ '/' | relative_url }}">{% include mark.html %}<span>{{ site.title }}</span></a>
+        {% unless page.layout == "home" %}<a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>{% endunless %}
         {% include navigation.html %}
       </div>
     </header>
