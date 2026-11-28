@@ -393,7 +393,7 @@
       comps = comps.filter(function (c) { return c.s < t; });
       segs = segs.filter(function (s) { return s.from <= t; });
       setSeg(t, flat, "shock");
-      comps.push(poly(t, [[0, 0], [0.004, 4], [0.012, -3], [0.03, -1.3]]), expo(t + 0.03, -1.3, 0.16));
+      comps.push(poly(t, [[0, 0], [0.004, 3.2], [0.012, -2.8], [0.03, -1.3]]), expo(t + 0.03, -1.3, 0.16));
       nextAt = t + 0.08;
 
       var arrest = mode === "vf" || mode === "tdp";
@@ -441,9 +441,10 @@
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Grid-aligned: one small box = g px. Baseline is placed so a typical
-      // complex (R up, small S/T down) sits visually centred in the 20-box strip.
+      // complex (R up, small S/T down) sits visually centred in the 20-box strip (the
+      // canvas bleeds 8 boxes above and 12 below it, like the grid).
       unit = g * 6;              // px per "mV" (stylised, not 10 mm/mV)
-      mid = g * 13 + 0.5;
+      mid = g * 21 + 0.5;      // canvas starts 8 boxes above the strip
       speed = g * 25;            // 25 mm/s
       buf = new Float32Array(w);
       for (var x = 0; x < w; x++) buf[x] = sample();
@@ -532,14 +533,19 @@
     layout();
     render();
 
+    // Re-measure whenever the canvas size changes. This also covers the first
+    // paint on slow loads (e.g. iOS Safari), where the script can run before the
+    // stylesheet applies and would otherwise lay out a default 300x150 canvas.
     var resizeTimer;
-    window.addEventListener("resize", function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        readStyle();
-        if (Math.round(canvas.clientWidth) !== w || Math.round(canvas.clientHeight) !== h) { layout(); render(); }
-      }, 150);
-    });
+    function relayout() {
+      readStyle();
+      if (Math.round(canvas.clientWidth) !== w || Math.round(canvas.clientHeight) !== h) { layout(); render(); }
+      else if (motionQuery.matches) draw(false);
+    }
+    function relayoutSoon() { clearTimeout(resizeTimer); resizeTimer = setTimeout(relayout, 150); }
+    if (window.ResizeObserver) new ResizeObserver(relayoutSoon).observe(canvas);
+    window.addEventListener("resize", relayoutSoon);
+    window.addEventListener("load", relayout);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) { last = null; tick(); }
     });
