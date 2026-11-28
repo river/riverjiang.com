@@ -387,7 +387,8 @@
       lastShock = now;
 
       var t = tau, mode = segAt(t).mode;
-      var vulnerable = comps.some(function (c) { return c.vt && t > c.c - 1.3 * c.l && t < c.c + 0.4 * c.r; });
+      // Vulnerable period: T-wave upslope through just past the peak (widened a little so a tap can hit it).
+      var vulnerable = comps.some(function (c) { return c.vt && t > c.c - 2.2 * c.l && t < c.c + 1.0 * c.r; });
 
       // Discard the future, lay down the shock artefact (off-scale spike, then amplifier recovery).
       comps = comps.filter(function (c) { return c.s < t; });
@@ -406,8 +407,8 @@
       if (arrest) {
         label = Math.random() < 0.15 ? "vf" : weighted({ junctional: 25, brady: 20, idio: 15, prompt: 10, ectopy: 10, avblock: 12, af: 8 });
         plan = label === "vf" ? vf() : OUTCOMES[label]();   // 15%: refractory VF, shock again
-      } else if (vulnerable && Math.random() < 0.55) {
-        label = key === "longqt" ? "torsades" : "vf";     // R-on-T
+      } else if (vulnerable) {                            // R-on-T
+        label = key === "longqt" ? "torsades" : "vf";
         plan = label === "vf" ? vf() : torsades();
       } else if (key === "paced") {
         label = "noncapture";
