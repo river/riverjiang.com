@@ -4,6 +4,7 @@
 # Site configuration - defines the site title, URL, and base URL
 # change the baseurl if you're deploying to a subdirectory
 title:               River Jiang
+description:         Cardiologist and echocardiographer in Vancouver, building machine learning tools.
 url:                 https://riverjiang.com
 baseurl:             ''
 permalink:           /:year/:title/

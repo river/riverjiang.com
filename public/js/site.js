@@ -22,7 +22,14 @@
     } catch (e) { return "auto"; }
   }
 
+  var themeMetas = Array.prototype.slice.call(document.querySelectorAll('meta[name="theme-color"]'));
+  themeMetas.forEach(function (m) { m.setAttribute("data-default", m.getAttribute("content")); });
+  var THEME_COLORS = { light: "#fbf8f4", dark: "#0b0d0c" };
+
   function applyTheme(choice) {
+    themeMetas.forEach(function (m) {
+      m.setAttribute("content", THEME_COLORS[choice] || m.getAttribute("data-default"));
+    });
     if (choice === "auto") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", choice);
     buttons.forEach(function (b) {
@@ -390,7 +397,11 @@
       nextAt = t + 0.08;
 
       var arrest = mode === "vf" || mode === "tdp";
-      if (TACHY[key]) key = "sinus";                      // cardioverted
+      if (TACHY[key]) {                                   // cardioverted
+        key = "sinus";
+        stripEl.setAttribute("data-rhythm", key);
+        stripEl.setAttribute("title", RHYTHMS[key].name);
+      }
       var plan, label;
       if (arrest) {
         label = Math.random() < 0.15 ? "vf" : weighted({ junctional: 25, brady: 20, idio: 15, prompt: 10, ectopy: 10, avblock: 12, af: 8 });
@@ -493,6 +504,7 @@
 
     function frame(now) {
       raf = null;
+      if (motionQuery.matches) return;
       if (last === null) last = now;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -509,7 +521,10 @@
       if (raf === null && !motionQuery.matches && !document.hidden) raf = requestAnimationFrame(frame);
     }
     function render() {
-      if (motionQuery.matches) draw(false);
+      if (motionQuery.matches) {
+        if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+        draw(false);
+      }
       else { last = null; tick(); }
     }
 

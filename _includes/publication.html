@@ -1,6 +1,6 @@
 {% assign pub = include.pub %}
 <li class="pub">
   <a class="pub-title" href="{{ pub.url }}" target="_blank" rel="noopener">{{ pub.title }}</a>
-  <p class="pub-authors">{{ pub.authors | replace: "Jiang R", "<strong>Jiang R</strong>" }}</p>
-  <p class="pub-meta"><em>{{ pub.journal }}</em> {% unless include.hide_year %}&middot; {{ pub.year }} {% endunless %}&middot; <span class="mono">PMID {{ pub.pmid }}</span></p>
+  <p class="pub-authors">{% assign names = pub.authors | split: ", " %}{% for name in names %}{% if name == "Jiang R" %}<strong>Jiang R</strong>{% else %}{{ name | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %}</p>
+  <p class="pub-meta"><em>{{ pub.journal | escape }}</em> {% unless include.hide_year %}&middot; {{ pub.year }} {% endunless %}&middot; <span class="mono">PMID {{ pub.pmid }}</span></p>
 </li>

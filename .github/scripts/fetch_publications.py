@@ -1,5 +1,7 @@
+import html
 import json
 import os
+import re
 
 import requests
 
@@ -62,6 +64,18 @@ def fetch_publications():
     return publications
 
 
+ALLOWED_TAGS = ("i", "b", "sup", "sub")
+
+
+def clean_title(raw):
+    """PubMed titles may contain entity-encoded inline markup (e.g. <i>KCNQ1</i>).
+    Decode it, escape everything, then re-enable a small allow-list of tags."""
+    text = html.escape(html.unescape(raw).strip().rstrip("."), quote=False)
+    for tag in ALLOWED_TAGS:
+        text = re.sub(rf"&lt;(/?){tag}&gt;", rf"<\1{tag}>", text, flags=re.IGNORECASE)
+    return text
+
+
 def write_data(publications, path="_data/publications.json"):
     """Write structured publication data consumed by the Jekyll templates
     (_pages/publications.md and the homepage)."""
@@ -69,7 +83,7 @@ def write_data(publications, path="_data/publications.json"):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     data = [
         {
-            "title": pub["title"].rstrip().rstrip("."),
+            "title": clean_title(pub["title"]),
             "authors": pub["authors"],
             "journal": pub["journal"],
             "year": pub["year"],
@@ -87,6 +101,12 @@ def main():
     print("Fetching publications from PubMed...")
     publications = fetch_publications()
     print(f"Found {len(publications)} publications")
+
+    if not publications:
+        # An empty result is far more likely a PubMed hiccup than reality;
+        # keep the existing data rather than blanking the site.
+        print("No publications returned; leaving existing data unchanged.")
+        return
 
     write_data(publications)
 
