@@ -23,9 +23,11 @@ layout: compress
     <footer class="site-footer">
       <div class="wrap site-footer-inner">
         <span>&copy; {{ site.time | date: '%Y' }} {{ site.author.name }} &middot; Vancouver, BC</span>
-        <button class="theme-toggle" type="button" aria-label="Switch colour theme">
-          <span class="theme-toggle-dot" aria-hidden="true"></span><span class="theme-toggle-label">Theme</span>
-        </button>
+        <div class="theme-switch" role="radiogroup" aria-label="Colour theme">
+          <button type="button" role="radio" data-theme-choice="auto" title="Match your device">Auto</button>
+          <button type="button" role="radio" data-theme-choice="light">Light</button>
+          <button type="button" role="radio" data-theme-choice="dark">Dark</button>
+        </div>
       </div>
     </footer>
 

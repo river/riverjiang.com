@@ -11,34 +11,37 @@
     else if (mq.addListener) mq.addListener(fn);
   }
 
-  /* ---------------- Theme: paper (light) / monitor (dark) ---------------- */
+  /* ---------------- Theme: auto (follows device) / light / dark ---------------- */
 
-  var toggle = document.querySelector(".theme-toggle");
-  var toggleLabel = toggle && toggle.querySelector(".theme-toggle-label");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-theme-choice]"));
 
-  function isDark() {
-    var t = root.getAttribute("data-theme");
-    return t ? t === "dark" : darkQuery.matches;
+  function storedChoice() {
+    try {
+      var t = localStorage.getItem("theme-choice");
+      return t === "light" || t === "dark" ? t : "auto";
+    } catch (e) { return "auto"; }
   }
 
-  function syncToggle() {
-    if (!toggleLabel) return;
-    // Label names the mode you would switch *to*.
-    toggleLabel.textContent = isDark() ? "Paper" : "Monitor";
-    toggle.setAttribute("aria-label", isDark() ? "Switch to light (paper) theme" : "Switch to dark (monitor) theme");
-  }
-
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      var next = isDark() ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("theme", next); } catch (e) {}
-      syncToggle();
-      if (strip) strip.restyle();
+  function applyTheme(choice) {
+    if (choice === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", choice);
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-checked", b.getAttribute("data-theme-choice") === choice ? "true" : "false");
     });
+    if (strip) strip.restyle();
   }
-  syncToggle();
-  onChange(darkQuery, function () { syncToggle(); if (strip) strip.restyle(); });
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var choice = b.getAttribute("data-theme-choice");
+      try {
+        if (choice === "auto") localStorage.removeItem("theme-choice");
+        else localStorage.setItem("theme-choice", choice);
+      } catch (e) {}
+      applyTheme(choice);
+    });
+  });
+  onChange(darkQuery, function () { if (strip) strip.restyle(); });
 
   /* ---------------- ECG strip (decorative) ----------------
    * A stylised, randomly chosen rhythm swept across the hero.
@@ -263,9 +266,10 @@
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // Grid-aligned: one small box = g px. Baseline sits on a major line.
-      unit = g * 7;              // px per "mV" (stylised, not 10 mm/mV)
-      mid = g * 10;
+      // Grid-aligned: one small box = g px. Baseline is placed so a typical
+      // complex (R up, small S/T down) sits visually centred in the 20-box strip.
+      unit = g * 6;              // px per "mV" (stylised, not 10 mm/mV)
+      mid = g * 13 + 0.5;
       speed = g * 25;            // 25 mm/s
       buf = new Float32Array(w);
       for (var x = 0; x < w; x++) buf[x] = sample();
@@ -365,4 +369,6 @@
       restyle: function () { readStyle(); if (motionQuery.matches) draw(false); }
     };
   })();
+
+  applyTheme(storedChoice());
 })();
